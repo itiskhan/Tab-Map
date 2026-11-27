@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en" class="tm-root">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Tab Map — Keyboard Accessibility Handoff</title>
+  <meta name="description" content="Map and test keyboard navigation for complex apps, then hand engineers a clear keyboard accessibility spec grounded in WCAG 2.2 and the W3C WAI-ARIA Authoring Practices Guide.">
+  <script>
+    (function () {
+      var t = null;
+      try { t = sessionStorage.getItem('tm-theme'); } catch (e) {}
+      if (t !== 'dark' && t !== 'light') t = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      document.documentElement.setAttribute('data-theme', t);
+    })();
+  </script>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body class="tm-body">
+  <div class="tm-app">
+    <a class="tm-skip" href="#tm-main">Skip to workspace</a>
+
+    <header class="tm-header">
+      <div class="tm-topbar">
+        <span class="tm-topbar-label">Accessibility handoff utility</span>
+        <div class="tm-topbar-actions">
+          <a class="tm-about-link" href="#tm-about">About</a>
+          <button type="button" class="tm-icon-btn tm-icon-btn--bordered" id="tm-theme" aria-pressed="false" aria-label="Dark mode">
+            <svg class="tm-icon-moon" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M13.5 9.5A5.5 5.5 0 0 1 6.5 2.5a5.5 5.5 0 1 0 7 7Z"/></svg>
+            <svg class="tm-icon-sun" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="3"/><path d="M8 1.5v1.5M8 13v1.5M1.5 8H3M13 8h1.5M3.4 3.4l1 1M11.6 11.6l1 1M3.4 12.6l1-1M11.6 4.4l1-1"/></svg>
+          </button>
+        </div>
+      </div>
+      <div class="tm-hero">
+        <h1 class="tm-h1">Tab Map</h1>
+        <p class="tm-tagline">Map keyboard Tab order and widget keys for engineering handoff.</p>
+      </div>
+    </header>
+
+    <main class="tm-workspace" id="tm-main" tabindex="-1">
+      <section class="tm-canvas" aria-label="Wireframe stage">
+        <h2 class="tm-sr">Wireframe stage</h2>
+
+        <div class="tm-panel" role="tabpanel" id="tm-canvas-panel">
+          <div class="tm-toolbar">
+            <div class="tm-toolbar-group">
+              <button type="button" class="tm-switch" id="tm-overlay" role="switch" aria-checked="true" aria-keyshortcuts="O" data-tm-live-safe>
+                <span class="tm-switch-track" aria-hidden="true"><span class="tm-switch-thumb"></span></span>
+                <span class="tm-switch-text">Overlay</span>
+                <kbd class="tm-kbd tm-switch-hint" aria-hidden="true">O</kbd>
+              </button>
+              <button type="button" class="tm-switch" id="tm-paths" role="switch" aria-checked="true" aria-keyshortcuts="P" data-tm-live-safe>
+                <span class="tm-switch-track" aria-hidden="true"><span class="tm-switch-thumb"></span></span>
+                <span class="tm-switch-text">Paths</span>
+                <kbd class="tm-kbd tm-switch-hint" aria-hidden="true">P</kbd>
+              </button>
+              <div class="tm-display" id="tm-display" data-tm-live-safe>
+                <button type="button" class="tm-btn tm-btn--quiet tm-display-btn" id="tm-display-btn" aria-expanded="false" aria-controls="tm-display-panel">
+                  Display options
+                  <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4.5 6.5 8 10l3.5-3.5"/></svg>
+                </button>
+                <div class="tm-display-panel" id="tm-display-panel" role="group" aria-label="Display options" hidden>
+                  <button type="button" class="tm-switch" id="tm-numbers" role="switch" aria-checked="true" aria-keyshortcuts="N">
+                    <span class="tm-switch-track" aria-hidden="true"><span class="tm-switch-thumb"></span></span>
+                    <span class="tm-switch-text">Show all numbers</span>
+                    <kbd class="tm-kbd tm-switch-hint" aria-hidden="true">N</kbd>
+                  </button>
+                  <button type="button" class="tm-switch" id="tm-landmarks" role="switch" aria-checked="false" aria-keyshortcuts="L">
+                    <span class="tm-switch-track" aria-hidden="true"><span class="tm-switch-thumb"></span></span>
+                    <span class="tm-switch-text">Show landmarks</span>
+                    <kbd class="tm-kbd tm-switch-hint" aria-hidden="true">L</kbd>
+                  </button>
+                  <button type="button" class="tm-switch" id="tm-excluded" role="switch" aria-checked="false" aria-keyshortcuts="H">
+                    <span class="tm-switch-track" aria-hidden="true"><span class="tm-switch-thumb"></span></span>
+                    <span class="tm-switch-text" id="tm-excluded-text">Highlight non-tabbable items</span>
+                    <kbd class="tm-kbd tm-switch-hint" aria-hidden="true">H</kbd>
+                  </button>
+                </div>
+              </div>
+            </div>
+            <div class="tm-toolbar-group">
+              <button type="button" class="tm-btn tm-btn--quiet" id="tm-step-back" data-tm-live-safe>
+                <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M10 3.5 5.5 8 10 12.5"/></svg>
+                Back
+              </button>
+              <button type="button" class="tm-btn tm-btn--quiet" id="tm-step" data-tm-live-safe>
+                Next
+                <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 3.5 10.5 8 6 12.5"/></svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="tm-stage" id="tm-stage" role="group" aria-label="Wireframe stage" tabindex="-1" data-wire-theme="light">
+            <div class="tm-stage-inner" id="tm-stage-inner">
+              <div class="tm-wire" id="tm-wire"></div>
+              <svg class="tm-svg" id="tm-svg" aria-hidden="true" focusable="false">
+                <defs>
+                  <marker id="tm-arrow" viewBox="0 0 6 6" refX="5.5" refY="3" markerWidth="6" markerHeight="6" orient="auto-start-reverse" markerUnits="userSpaceOnUse">
+                    <path class="tm-arrow-head" d="M0 0.5 6 3 0 5.5Z"/>
+                  </marker>
+                  <marker id="tm-arrow-rest" viewBox="0 0 6 6" refX="5.5" refY="3" markerWidth="5" markerHeight="5" orient="auto-start-reverse" markerUnits="userSpaceOnUse">
+                    <path class="tm-arrow-head tm-arrow-head--rest" d="M0 0.5 6 3 0 5.5Z"/>
+                  </marker>
+                  <marker id="tm-arrow-issue" viewBox="0 0 6 6" refX="5.5" refY="3" markerWidth="6" markerHeight="6" orient="auto-start-reverse" markerUnits="userSpaceOnUse">
+                    <path class="tm-arrow-head tm-arrow-head--issue" d="M0 0.5 6 3 0 5.5Z"/>
+                  </marker>
+                  <linearGradient id="tm-badge-accent" x1="0" y1="0" x2="0" y2="1">
+                    <stop class="tm-badge-stop tm-badge-stop--hi" offset="0%"/>
+                    <stop class="tm-badge-stop tm-badge-stop--lo" offset="100%"/>
+                  </linearGradient>
+                  <linearGradient id="tm-badge-rose" x1="0" y1="0" x2="0" y2="1">
+                    <stop class="tm-badge-stop tm-badge-stop--rose-hi" offset="0%"/>
+                    <stop class="tm-badge-stop tm-badge-stop--rose-lo" offset="100%"/>
+                  </linearGradient>
+                </defs>
+                <g id="tm-svg-frames"></g>
+                <g id="tm-svg-spot"></g>
+                <g id="tm-svg-paths" class="tm-paths"></g>
+                <g id="tm-svg-arcs"></g>
+                <g id="tm-svg-badges"></g>
+                <g id="tm-svg-cues" class="tm-cues"></g>
+              </svg>
+              <div class="tm-seg tm-ostate" id="tm-ostate" role="radiogroup" aria-label="Overlay state" data-tm-live-safe hidden></div>
+            </div>
+          </div>
+
+          <div class="tm-canvas-foot">
+            <div class="tm-canvas-foot-row">
+              <div class="tm-tabs" role="tablist" aria-label="Scenarios" id="tm-tabs"></div>
+              <button type="button" class="tm-icon-btn tm-icon-btn--bordered" id="tm-wire-theme" aria-pressed="false" aria-label="Wireframe light" data-tm-live-safe>
+                <svg class="tm-wire-sun" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="3"/><path d="M8 1.5v1.5M8 13v1.5M1.5 8H3M13 8h1.5M3.4 3.4l1 1M11.6 11.6l1 1M3.4 12.6l1-1M11.6 4.4l1-1"/></svg>
+                <svg class="tm-wire-moon" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M13.5 9.5A5.5 5.5 0 0 1 6.5 2.5a5.5 5.5 0 1 0 7 7Z"/></svg>
+              </button>
+            </div>
+            <p class="tm-context" id="tm-caption-line"></p>
+          </div>
+        </div>
+      </section>
+
+      <aside class="tm-rail" aria-label="Keyboard focus sequence and engineering handoff">
+        <div class="tm-rail-head">
+          <div class="tm-rail-title">
+            <h2 class="tm-h2" id="tm-rail-title">Keyboard focus sequence</h2>
+            <div class="tm-rail-sum" id="tm-rail-sum">
+              <span class="tm-rail-pos" id="tm-rail-pos"></span>
+              <div class="tm-sum-help" id="tm-sum-help">
+                <button type="button" class="tm-help" id="tm-sum-btn" aria-expanded="false" aria-controls="tm-sum-pop" aria-label="Stops by pattern"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6"/><path d="M6.4 6.3a1.7 1.7 0 0 1 3.2.7c0 1.1-1.6 1.4-1.6 2.4"/><path d="M8 11.5v.01"/></svg></button>
+                <div class="tm-sum-pop" id="tm-sum-pop">
+                  <div class="tm-sum-card">
+                    <p class="tm-sum-title">Stops by pattern</p>
+                    <ul class="tm-sum-list" id="tm-sum-list"></ul>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <button type="button" class="tm-btn tm-btn--quiet tm-copy" id="tm-copy">
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V3.5A1 1 0 0 0 9.5 2.5h-6a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2"/></svg>
+            <span class="tm-swap"><span class="tm-swap-a" id="tm-copy-idle">Copy handoff</span><span class="tm-swap-b" id="tm-copy-done" aria-hidden="true">Copied</span></span>
+          </button>
+        </div>
+        <p class="tm-status" id="tm-status"></p>
+        <p class="tm-caption" id="tm-caption" hidden></p>
+        <p class="tm-guard" id="tm-guard" hidden></p>
+        <div class="tm-seq-wrap" id="tm-seq-wrap">
+          <ol class="tm-seq" id="tm-seq" aria-label="Page-level Tab stops"></ol>
+        </div>
+        <div class="tm-rail-foot">
+          <div class="tm-rail-foot-note" id="tm-mistakes-note" hidden></div>
+          <div class="tm-rail-foot-row">
+            <p class="tm-rail-foot-title" id="tm-mistakes-title">What if the markup is wrong?</p>
+            <button type="button" class="tm-switch tm-switch--sm tm-switch--fail" id="tm-broken" role="switch" aria-checked="false" aria-describedby="tm-mistakes-note" data-tm-live-safe>
+              <span class="tm-switch-track" aria-hidden="true"><span class="tm-switch-thumb"></span></span>
+              <span class="tm-switch-text">Show mistakes</span>
+            </button>
+          </div>
+        </div>
+      </aside>
+    </main>
+
+    <footer class="tm-about" id="tm-about" tabindex="-1" aria-labelledby="tm-about-heading">
+      <div class="tm-about-intro">
+        <h2 class="tm-eyebrow" id="tm-about-heading">What is Tab Map?</h2>
+        <p class="tm-about-copy">Tab Map is a utility tool that demonstrates how apps and UIs work without a mouse.</p>
+        <p class="tm-about-copy">The aim is to give engineers a clear keyboard and screen reader spec/demo before code is written.</p>
+      </div>
+
+      <dl class="tm-spec-sheet">
+        <div>
+          <dt>How to use</dt>
+          <dd>Pick a screen &middot; Step through stops &middot; Copy dev spec</dd>
+        </div>
+        <div>
+          <dt>Standards</dt>
+          <dd>WCAG 2.2 (A / AA &middot; AAA focus) &middot; W3C APG patterns</dd>
+        </div>
+        <div>
+          <dt>Shortcuts</dt>
+          <dd class="tm-key-list"><span class="tm-key-pair"><kbd class="tm-kbd">O</kbd> Overlay</span> <span class="tm-key-pair"><kbd class="tm-kbd">P</kbd> Paths</span> <span class="tm-key-pair"><kbd class="tm-kbd">N</kbd> Numbers</span> <span class="tm-key-pair"><kbd class="tm-kbd">L</kbd> Landmarks</span> <span class="tm-key-pair"><kbd class="tm-kbd">H</kbd> Non-tabbable</span> <span class="tm-key-pair"><kbd class="tm-kbd">Esc</kbd> Close or exit</span></dd>
+        </div>
+        <div>
+          <dt>Built with</dt>
+          <dd>Plain HTML, CSS &amp; JS &middot; No dependencies &middot; Illustrative screens</dd>
+        </div>
+      </dl>
+    </footer>
+
+    <div class="tm-sr" id="tm-sr-status" role="status" aria-live="polite" aria-atomic="true"></div>
+  </div>
+
+  <script src="./scenarios-data.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
