@@ -1517,12 +1517,12 @@
 /* About band                                                                */
 /* ------------------------------------------------------------------------ */
 
-/* Footer guide: spec-sheet intro band, 3-card SVG visual primer, and 2-column FAQ + W3C resources split. */
+/* Footer guide: focus-order scene-setter + why-it-matters strip, 3-card SVG best-practices diagrams, 2-column FAQ + standards split, and closing scope line. */
 .tm-about {
   display: flex;
   flex-direction: column;
   gap: 32px;
-  padding: 24px 0 40px;
+  padding: 32px 0 40px;
   border-top: 1px solid var(--tm-line);
 }
 
@@ -1530,10 +1530,10 @@
   outline-offset: 4px;
 }
 
-.tm-about-top {
-  display: grid;
-  grid-template-columns: minmax(0, 42fr) minmax(0, 58fr);
-  gap: 32px 48px;
+.tm-about-lead {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
 }
 
 .tm-eyebrow {
@@ -1546,67 +1546,64 @@
 }
 
 .tm-about-copy {
-  margin: 8px 0 0;
+  max-width: 68ch;
+  margin: 10px 0 0;
+  font-size: 14px;
+  line-height: 1.65;
   color: var(--tm-ink-2);
 }
 
-.tm-spec-sheet {
-  margin: 0;
+.tm-about-copy .tm-kbd {
+  margin: 0 2px;
+  vertical-align: 1px;
 }
 
-.tm-spec-sheet > div {
-  display: grid;
-  grid-template-columns: 96px minmax(0, 1fr);
-  gap: 16px;
-  align-items: baseline;
-  padding: 8px 0;
-}
-
-.tm-spec-sheet > div + div {
-  border-top: 1px solid var(--tm-line);
-}
-
-.tm-spec-sheet > div:first-child {
-  padding-top: 0;
-}
-
-.tm-spec-sheet > div:last-child {
-  padding-bottom: 0;
-}
-
-.tm-spec-sheet dt {
-  min-width: 84px;
-  font-size: 12px;
-  color: var(--tm-muted);
-}
-
-.tm-spec-sheet dd {
-  margin: 0;
-  font-size: 13px;
-  line-height: 20px;
-  color: var(--tm-ink-2);
-}
-
-.tm-spec-sheet .tm-key-list {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 12px;
-}
-
-.tm-key-pair {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
+.tm-nowrap {
   white-space: nowrap;
 }
 
-.tm-spec-sheet .tm-kbd {
-  border-color: var(--tm-line);
-  background: transparent;
-  color: var(--tm-muted);
+.tm-why-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: 12px;
 }
 
-/* 3-card inline SVG visual primer */
+.tm-why-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid var(--tm-line);
+  border-radius: var(--tm-radius-lg);
+  background: var(--tm-surface);
+}
+
+.tm-why-h {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--tm-ink);
+}
+
+.tm-why-icon {
+  flex: none;
+  color: var(--tm-accent-text);
+}
+
+.tm-why-copy {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--tm-ink-2);
+}
+
+/* 3-card inline SVG best-practices strip */
 .tm-primer {
   padding-top: 24px;
   border-top: 1px solid var(--tm-line);
@@ -1698,11 +1695,6 @@
   fill: var(--tm-line-2);
 }
 
-.tm-sch-skel--accent {
-  fill: var(--tm-accent-solid);
-  opacity: 0.7;
-}
-
 .tm-sch-dim {
   opacity: 0.5;
 }
@@ -1768,35 +1760,80 @@
   dominant-baseline: central;
 }
 
+.tm-sch-val {
+  fill: var(--tm-ink-2);
+  font-family: var(--tm-mono);
+  font-size: 9px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+
+.tm-sch-val--hi {
+  fill: var(--tm-accent-text);
+}
+
+.tm-sch-val--muted {
+  fill: var(--tm-muted);
+  font-weight: 500;
+}
+
+.tm-sch-pill {
+  fill: var(--tm-accent-solid);
+  stroke: var(--tm-surface);
+  stroke-width: 1;
+}
+
+.tm-sch-pill-txt {
+  fill: var(--tm-on-accent);
+  font-family: var(--tm-mono);
+  font-size: 7.5px;
+  font-weight: 600;
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+
+.tm-sch-label {
+  fill: var(--tm-muted);
+  font-family: var(--tm-mono);
+  font-size: 8px;
+  font-weight: 500;
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+
+.tm-sch-label--hi {
+  fill: var(--tm-accent-text);
+  font-weight: 600;
+}
+
 .tm-primer-h {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  flex-wrap: wrap;
   margin: 0;
   font-size: 13px;
   font-weight: 600;
+  line-height: 1.35;
   color: var(--tm-ink);
 }
 
-.tm-primer-keys {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
+.tm-primer-h code,
+.tm-primer-copy code {
+  font-family: var(--tm-mono);
+  font-size: 12px;
+  color: var(--tm-ink);
 }
 
 .tm-primer-copy {
   margin: 0;
   font-size: 13px;
-  line-height: 1.5;
+  line-height: 1.55;
   color: var(--tm-ink-2);
 }
 
-/* Two-column FAQ + W3C standards split */
+/* Two-column FAQ + standards split */
 .tm-about-lower {
   display: grid;
-  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
   gap: 32px 48px;
   align-items: start;
   padding-top: 24px;
@@ -1970,6 +2007,15 @@
 .tm-res-link:focus-visible .tm-res-title,
 .tm-res-link:focus-visible .tm-res-ext {
   color: var(--tm-accent-text);
+}
+
+.tm-about-foot {
+  margin: 0;
+  padding-top: 16px;
+  border-top: 1px solid var(--tm-line);
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--tm-muted);
 }
 
 /* ------------------------------------------------------------------------ */
@@ -4119,18 +4165,23 @@
     padding: 24px 0 32px;
   }
 
-  .tm-about-top {
+  .tm-about-lead {
+    gap: 20px;
+  }
+
+  .tm-why-grid {
     grid-template-columns: minmax(0, 1fr);
-    gap: 24px;
+    gap: 12px;
+  }
+
+  .tm-why-card,
+  .tm-primer-card {
+    padding: 12px;
   }
 
   .tm-primer-grid {
     grid-template-columns: minmax(0, 1fr);
     gap: 12px;
-  }
-
-  .tm-primer-card {
-    padding: 12px;
   }
 
   .tm-res-link {

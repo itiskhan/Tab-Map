@@ -30,7 +30,7 @@ Vanilla HTML, CSS, and JavaScript only—no frameworks, bundlers, external fonts
 
 | File | Role |
 |---|---|
-| `index.html` | App shell: header, wireframe canvas, Focus Sequence rail, and `#tm-about` guide (visual primer, FAQ, W3C resources). |
+| `index.html` | App shell: header, wireframe canvas, Focus Sequence rail, and `#tm-about` guide (focus-order primer, visual best-practice diagrams, FAQ, and standards links). |
 | `styles.css` | All styles, scoped under `.tm-` classes, using Light/Dark semantic tokens and an independent wireframe theme. |
 | `scenarios-data.js` | Scenario definitions (`window.TabMapData`): WCAG catalog, wireframe markup, stops, Broken issues, and QA checklists. |
 | `app.js` | Engine: DOM-derived Tab sequence model, scale-locked Focus Overlay, rail, mobile walkthrough, compliance evaluator, and Markdown handoff generator. |
@@ -66,10 +66,10 @@ Append an object to `scenarios` in `scenarios-data.js`, following the schema in 
 
 ## Standards & further reading
 
-- **W3C** — [Keyboard Compatibility](https://www.w3.org/WAI/perspective-videos/keyboard/) — Plain-English overview of how keyboard navigation works in practice.
-- **APG** — [WAI-ARIA Authoring Practices Guide](https://www.w3.org/WAI/ARIA/apg/) — Canonical design patterns for tabs, dialogs, menus, grids, and toolbars.
-- **APG** — [Developing a Keyboard Interface](https://www.w3.org/WAI/ARIA/apg/practices/keyboard-interface/) — Roving tabindex, focus vs. selection, and composite widget keys.
-- **WCAG 2.2** — [2.1.1 Keyboard](https://www.w3.org/WAI/WCAG22/Understanding/keyboard.html) — Making all functionality operable through a keyboard interface.
-- **WCAG 2.2** — [2.1.2 No Keyboard Trap](https://www.w3.org/WAI/WCAG22/Understanding/no-keyboard-trap.html) — Ensuring users can always move focus away from modals and widgets.
-- **WCAG 2.2** — [2.4.3 Focus Order](https://www.w3.org/WAI/WCAG22/Understanding/focus-order.html) — Preserving a logical focus sequence that matches meaning and layout.
-- **WCAG 2.2** — [2.4.7 Focus Visible](https://www.w3.org/WAI/WCAG22/Understanding/focus-visible.html) — Keeping the keyboard focus indicator clearly visible on every stop.
+- **WCAG 2.2** — [Understanding 2.4.3: Focus Order](https://www.w3.org/WAI/WCAG22/Understanding/focus-order.html) — Preserving meaning and operability in focus sequences.
+- **WCAG 2.2** — [Understanding 2.1.1: Keyboard](https://www.w3.org/WAI/WCAG22/Understanding/keyboard.html) — Making all functionality operable through a keyboard interface.
+- **WCAG 2.2** — [Understanding 2.1.2: No Keyboard Trap](https://www.w3.org/WAI/WCAG22/Understanding/no-keyboard-trap.html) — Ensuring users can always move focus away from modals and widgets.
+- **APG** — [WAI-ARIA Authoring Practices Guide](https://www.w3.org/WAI/ARIA/apg/) — Canonical keyboard patterns for tabs, dialogs, menus, and grids.
+- **W3C** — [Keyboard Compatibility Overview](https://www.w3.org/WAI/perspective-videos/keyboard/) — Short, plain-English introduction to keyboard navigation.
+- **UK GOV** — [Home Office User-Centred Design Manual: Focus](https://design.homeoffice.gov.uk/accessibility/interactivity/keyboard/focus) — Practical UK public-sector guidance on focus order and visibility.
+- **BBC** — [BBC Accessibility for Products](https://www.bbc.co.uk/accessibility/forproducts/) — Product-level accessibility guidelines across web, mobile, and TV.
