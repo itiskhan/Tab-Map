@@ -45,8 +45,8 @@
         <h2 class="tm-sr">Wireframe stage</h2>
 
         <div class="tm-panel" role="tabpanel" id="tm-canvas-panel">
-          <div class="tm-toolbar">
-            <div class="tm-toolbar-group">
+          <div class="tm-toolbar" id="tm-toolbar">
+            <div class="tm-toolbar-group" id="tm-toolbar-views">
               <button type="button" class="tm-switch" id="tm-overlay" role="switch" aria-checked="true" aria-keyshortcuts="O" data-tm-live-safe>
                 <span class="tm-switch-track" aria-hidden="true"><span class="tm-switch-thumb"></span></span>
                 <span class="tm-switch-text">Overlay</span>
@@ -81,7 +81,7 @@
                 </div>
               </div>
             </div>
-            <div class="tm-toolbar-group">
+            <div class="tm-toolbar-group" id="tm-toolbar-steps">
               <button type="button" class="tm-btn tm-btn--quiet" id="tm-step-back" data-tm-live-safe>
                 <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M10 3.5 5.5 8 10 12.5"/></svg>
                 Back
@@ -92,6 +92,8 @@
               </button>
             </div>
           </div>
+
+          <div class="tm-ostate-bar" id="tm-ostate-bar" hidden></div>
 
           <div class="tm-stage" id="tm-stage" role="group" aria-label="Wireframe stage" tabindex="-1" data-wire-theme="light">
             <div class="tm-stage-inner" id="tm-stage-inner">
@@ -127,8 +129,13 @@
             </div>
           </div>
 
-          <div class="tm-canvas-foot">
-            <div class="tm-canvas-foot-row">
+          <p class="tm-scale-note" id="tm-scale-note">Scaled preview &middot; Open on desktop to test live Tab focus</p>
+          <div class="tm-mobile-stepper" id="tm-mobile-stepper" role="group" aria-label="Step through focus stops">
+            <span class="tm-mobile-pos" id="tm-mobile-pos"></span>
+          </div>
+
+          <div class="tm-canvas-foot" id="tm-canvas-foot">
+            <div class="tm-canvas-foot-row" id="tm-canvas-foot-row">
               <div class="tm-tabs" role="tablist" aria-label="Scenarios" id="tm-tabs"></div>
               <button type="button" class="tm-icon-btn tm-icon-btn--bordered" id="tm-wire-theme" aria-pressed="false" aria-label="Wireframe light" data-tm-live-safe>
                 <svg class="tm-wire-sun" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="3"/><path d="M8 1.5v1.5M8 13v1.5M1.5 8H3M13 8h1.5M3.4 3.4l1 1M11.6 11.6l1 1M3.4 12.6l1-1M11.6 4.4l1-1"/></svg>
@@ -140,7 +147,7 @@
         </div>
       </section>
 
-      <aside class="tm-rail" aria-label="Keyboard focus sequence and engineering handoff">
+      <aside class="tm-rail" id="tm-rail" aria-label="Keyboard focus sequence and engineering handoff">
         <div class="tm-rail-head">
           <div class="tm-rail-title">
             <h2 class="tm-h2" id="tm-rail-title">Keyboard focus sequence</h2>
@@ -165,6 +172,11 @@
         <p class="tm-status" id="tm-status"></p>
         <p class="tm-caption" id="tm-caption" hidden></p>
         <p class="tm-guard" id="tm-guard" hidden></p>
+        <div class="tm-mobile-active" id="tm-mobile-active"></div>
+        <button type="button" class="tm-seq-toggle" id="tm-seq-toggle" aria-expanded="false" aria-controls="tm-seq-wrap">
+          <span class="tm-seq-toggle-label" id="tm-seq-toggle-label">All stops</span>
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4.5 6.5 8 10l3.5-3.5"/></svg>
+        </button>
         <div class="tm-seq-wrap" id="tm-seq-wrap">
           <ol class="tm-seq" id="tm-seq" aria-label="Page-level Tab stops"></ol>
         </div>
