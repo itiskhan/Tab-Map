@@ -146,6 +146,26 @@
   color: inherit;
 }
 
+.tm-app p {
+  text-wrap: pretty;
+}
+
+.tm-prose {
+  max-width: none;
+}
+
+.tm-prose p {
+  margin: 0;
+}
+
+.tm-prose p + p {
+  margin-top: 8px;
+}
+
+.tm-nowrap {
+  white-space: nowrap;
+}
+
 .tm-app :focus {
   outline: none;
 }
@@ -1546,20 +1566,15 @@
 }
 
 .tm-about-copy {
-  max-width: 68ch;
   margin: 10px 0 0;
   font-size: 14px;
-  line-height: 1.65;
+  line-height: 1.6;
   color: var(--tm-ink-2);
 }
 
 .tm-about-copy .tm-kbd {
   margin: 0 2px;
   vertical-align: 1px;
-}
-
-.tm-nowrap {
-  white-space: nowrap;
 }
 
 .tm-why-grid {

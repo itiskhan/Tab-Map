@@ -121,6 +121,13 @@ Aim for the calm restraint of a senior design-systems tool, not a generic protot
 9. **Spec sheet footer.** The page ends with one `<footer class="tm-about" id="tm-about">`: a single `1px` `--tm-line` top hairline, no box or fill, `padding: 24px 0 32px`, and nothing below it. It is a 42 / 58 grid (`gap: 48px`) that stacks below `760px`. Left: the uppercase `What is Tab Map?` eyebrow (`h2#tm-about-heading`) and two short plain-English paragraphs, the first naming the tool. Each is a `p.tm-about-copy` with an 8px gap, wraps freely within its column, and has no fixed measure. Right: a `<dl class="tm-spec-sheet">` with four rows (`How to use`, `Standards`, `Shortcuts`, `Built with`): 12px muted `<dt>` in a 96px column with no colons, 13px `--tm-ink-2` `<dd>`, 8px rhythm, and `1px` hairlines between rows. `Shortcuts` lists only keys wired in `app.js` (`O`, `P`, `N`, `L`, `H`, `Esc`) as quiet hairline keycaps; keep it in sync when shortcuts change. The drawer's WCAG help text carries the A / AA / AAA / APG level key. No brand, personal, or other-tool references. The wireframe stage keeps a fixed height, so switching scenarios does not move the page.
 10. **Say it once.** Never duplicate legends, metrics, or explanatory copy across panels.
 
+## 5a. Typography & Paragraph Rules
+
+- **Match parent measure.** Never apply narrow `max-width` (`60ch–68ch`) caps to standalone intro paragraphs or section leads sitting above wider workspaces, cards, or multi-column grids; align section leads to their parent container width (`max-width: none` via `.tm-prose`).
+- **Avoid orphans globally.** Apply `text-wrap: pretty;` on all `.tm-app p` copy so every paragraph avoids dangling single-word orphans and unbalanced wraps.
+- **Short scannable beats.** Split multi-sentence section intros and explainers into crisp 1–2 line `<p>` elements inside `.tm-prose` (8px vertical rhythm) rather than dense 4+ line blocks, and guard compact inline `<kbd>` phrases with `.tm-nowrap` so punctuation never detaches from a keycap.
+- **Mobile reflow.** Any deliberate desktop line breaks (such as `.tm-tagline-line`) must collapse gracefully into continuous inline flowing text on mobile (`<= 760px`).
+
 ## 6. Content rules
 
 - No personal URLs, domains, personal names, brand names, hosting or platform names, references to other tools or repositories, or local machine paths in any file, including comments, meta tags, and scenario fixtures. The top bar label is plain, non-linked muted text. The only external links allowed are standards references (W3C, WebAIM) in `README.md`.
