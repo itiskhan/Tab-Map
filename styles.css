@@ -498,11 +498,16 @@
 
 .tm-tagline {
   margin: 0;
-  max-width: 62ch;
+  display: flex;
+  flex-direction: column;
   color: var(--tm-ink-2);
   font-size: 14px;
   white-space: normal;
   text-wrap: pretty;
+}
+
+.tm-tagline-line {
+  display: block;
 }
 
 .tm-h2 {
@@ -3154,6 +3159,10 @@
 @media (max-width: 760px) {
   .tm-app {
     padding: 0 16px;
+  }
+
+  .tm-tagline {
+    gap: 4px;
   }
 
   .tm-about {
