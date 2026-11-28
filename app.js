@@ -2862,6 +2862,8 @@
   }
 
   function bind() {
+    /* Passive no-op touchstart listener enables reliable :active press feedback on iOS Safari. */
+    document.addEventListener('touchstart', function () {}, { passive: true });
     el.theme.addEventListener('click', toggleTheme);
     darkQuery.addEventListener('change', function () { if (!themeOverride()) applyTheme(); });
     /* In-page jumps move real focus to the tabindex="-1" target (WCAG 2.4.1); smooth scroll only without reduced motion. */

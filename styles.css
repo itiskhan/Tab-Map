@@ -156,6 +156,37 @@
   outline-offset: 2px;
 }
 
+/* Prevent double-tap zoom on rapid taps while preserving pinch-to-zoom (WCAG 1.4.4). */
+.tm-app button,
+.tm-app a,
+.tm-app [role="tab"],
+.tm-app [role="switch"],
+.tm-app [role="radio"],
+.tm-mobile-stepper,
+.tm-mobile-stepper *,
+.tm-stage,
+.tm-svg {
+  touch-action: manipulation;
+}
+
+/* Prevent accidental text selection and iOS tap flash on short UI chrome only; spec copy stays selectable. */
+.tm-mobile-stepper button,
+.tm-app [role="tab"],
+.tm-app [role="switch"],
+.tm-app [role="radio"],
+.tm-toolbar button,
+.tm-copy,
+.tm-seq-toggle {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.tm-stage,
+.tm-svg {
+  -webkit-tap-highlight-color: transparent;
+}
+
 .tm-sr,
 .tm-w-sr {
   position: absolute !important;
@@ -554,10 +585,28 @@
 
 .tm-tabs {
   display: flex;
+  flex: 1 1 auto;
   gap: 8px;
   min-width: 0;
   overflow-x: auto;
   padding: 2px;
+}
+
+.tm-tabs-head {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+}
+
+.tm-tabs-label {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--tm-muted);
+  white-space: nowrap;
+}
+
+.tm-tabs-hint {
+  display: none;
 }
 
 .tm-tab {
@@ -579,10 +628,12 @@
   background: var(--tm-surface-2);
 }
 
-.tm-tab[aria-selected="true"] {
-  color: var(--tm-ink);
-  border-color: var(--tm-line);
-  background: var(--tm-surface-2);
+.tm-tab[aria-selected="true"],
+.tm-tab[aria-selected="true"]:hover {
+  color: var(--tm-accent-text);
+  border-color: var(--tm-accent-solid);
+  background: var(--tm-accent-soft);
+  font-weight: 600;
 }
 
 .tm-canvas-foot {
@@ -605,12 +656,12 @@
   color: var(--tm-ink-2);
 }
 
-/* Scenario tabs, with the wireframe theme icon at the row's right edge. */
+/* Scenario tabs, with the Example screens label on the left and wireframe theme icon at the right edge. */
 .tm-canvas-foot-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  gap: 12px;
   min-width: 0;
 }
 
@@ -3107,6 +3158,39 @@
   display: none;
 }
 
+/* Explicit :active press feedback (replaces disabled native iOS tap highlight with zero layout shift). */
+.tm-mobile-stepper button:not(:disabled):active,
+.tm-toolbar .tm-btn:not(:disabled):active,
+.tm-copy:not(:disabled):active {
+  background: var(--tm-surface-2);
+  border-color: var(--tm-accent-solid);
+  color: var(--tm-ink);
+}
+
+.tm-toolbar .tm-switch:not(:disabled):not([aria-disabled="true"]):active,
+.tm-toolbar .tm-icon-btn:not(:disabled):not([aria-disabled="true"]):active {
+  background: var(--tm-accent-soft);
+  border-color: var(--tm-line-2);
+  color: var(--tm-ink);
+}
+
+.tm-tabs [role="tab"]:not(:disabled):active {
+  background: var(--tm-accent-soft);
+  border-color: var(--tm-accent-solid);
+  color: var(--tm-accent-text);
+}
+
+.tm-tabs [role="tab"][aria-selected="true"]:not(:disabled):active {
+  background: var(--tm-surface-2);
+  border-color: var(--tm-accent-solid);
+  color: var(--tm-accent-text);
+}
+
+.tm-seq-toggle:not(:disabled):active {
+  background: var(--tm-surface-2);
+  color: var(--tm-ink);
+}
+
 /* ------------------------------------------------------------------------ */
 /* Motion (opt-in only)                                                      */
 /* ------------------------------------------------------------------------ */
@@ -3129,6 +3213,23 @@
   .tm-icon-btn {
     transition: opacity 120ms ease, fill 120ms ease, background-color 120ms ease,
       border-color 120ms ease, color 120ms ease, transform 160ms ease, left 160ms ease;
+  }
+
+  .tm-mobile-stepper button,
+  .tm-tabs [role="tab"],
+  .tm-seq-toggle,
+  .tm-toolbar button,
+  .tm-copy {
+    transition: background-color 90ms ease-out, border-color 90ms ease-out,
+      color 90ms ease-out, transform 90ms ease-out;
+  }
+
+  .tm-mobile-stepper button:not(:disabled):active,
+  .tm-tabs [role="tab"]:not(:disabled):active,
+  .tm-seq-toggle:not(:disabled):active,
+  .tm-toolbar button:not(:disabled):not([aria-disabled="true"]):active,
+  .tm-copy:not(:disabled):active {
+    transform: scale(0.98);
   }
 
   .tm-badge-g.is-active .tm-badge-ring,
@@ -3175,8 +3276,18 @@
     padding: 16px 0;
   }
 
+  /* Flow the two hero sentences as one continuous paragraph on mobile without an orphan line break. */
   .tm-tagline {
-    gap: 4px;
+    display: block;
+    gap: 0;
+  }
+
+  .tm-tagline-line {
+    display: inline;
+  }
+
+  .tm-tagline-line + .tm-tagline-line {
+    margin-top: 0;
   }
 
   .tm-workspace {
@@ -3197,7 +3308,33 @@
   }
 
   .tm-canvas-foot-row {
+    flex-direction: column;
+    align-items: stretch;
     gap: 8px;
+  }
+
+  .tm-tabs-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 0 2px;
+  }
+
+  .tm-tabs-label {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--tm-muted);
+  }
+
+  .tm-tabs-hint {
+    display: inline;
+    font-size: 11px;
+    font-weight: 400;
+    color: var(--tm-muted);
+    white-space: nowrap;
   }
 
   .tm-canvas-foot .tm-tabs {
@@ -3217,13 +3354,28 @@
     height: 32px;
     padding: 0 8px;
     border-color: var(--tm-line);
+    background: var(--tm-surface);
+    color: var(--tm-muted);
     font-size: 12px;
     overflow: hidden;
     text-overflow: ellipsis;
   }
 
-  .tm-canvas-foot .tm-tab[aria-selected="true"] {
-    border-color: var(--tm-line-2);
+  .tm-canvas-foot .tm-tab[aria-selected="true"],
+  .tm-canvas-foot .tm-tab[aria-selected="true"]:hover {
+    border-color: var(--tm-accent-solid);
+    background: var(--tm-accent-soft);
+    color: var(--tm-accent-text);
+    font-weight: 600;
+  }
+
+  .tm-canvas-foot .tm-tab:not(:disabled):active {
+    border-color: var(--tm-accent-solid);
+    background: var(--tm-accent-soft);
+    color: var(--tm-accent-text);
+  }
+
+  .tm-canvas-foot .tm-tab[aria-selected="true"]:not(:disabled):active {
     background: var(--tm-surface-2);
   }
 
