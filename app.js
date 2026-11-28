@@ -45,7 +45,10 @@
 
   var reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   var darkQuery = window.matchMedia('(prefers-color-scheme: dark)');
+  var mobileQuery = window.matchMedia('(max-width: 760px)');
   var THEME_KEY = 'tm-theme';
+
+  function isMobile() { return mobileQuery.matches; }
 
   var ICON_CHEV = '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4.5 6.5 8 10l3.5-3.5"/></svg>';
 
@@ -70,6 +73,10 @@
     memory: {},      // "scenario:compositeKey" -> last-focused item key
     expanded: {},    // stop key -> true when its drawer is open
     measures: {},    // "scenario:broken:overlay" -> measurement of an offscreen render
+    canvasScale: 1,
+    scaleDims: null,
+    layoutMobile: null,
+    mobileSeqOpen: false,
     hover: null,
     selected: null,
     liveKey: null,
@@ -85,6 +92,11 @@
 
   var el = {
     root: document.documentElement,
+    panel: $('#tm-canvas-panel'),
+    toolbar: $('#tm-toolbar'),
+    toolbarSteps: $('#tm-toolbar-steps'),
+    canvasFoot: $('#tm-canvas-foot'),
+    canvasFootRow: $('#tm-canvas-foot-row'),
     tabs: $('#tm-tabs'),
     captionLine: $('#tm-caption-line'),
     display: $('#tm-display'),
@@ -97,10 +109,13 @@
     numbers: $('#tm-numbers'),
     wireThemeBtn: $('#tm-wire-theme'),
     landmarks: $('#tm-landmarks'),
+    ostateBar: $('#tm-ostate-bar'),
     stage: $('#tm-stage'),
     inner: $('#tm-stage-inner'),
     wire: $('#tm-wire'),
     ostate: $('#tm-ostate'),
+    mobileStepper: $('#tm-mobile-stepper'),
+    mobilePos: $('#tm-mobile-pos'),
     svg: $('#tm-svg'),
     gFrames: $('#tm-svg-frames'),
     gSpot: $('#tm-svg-spot'),
@@ -114,6 +129,7 @@
     step: $('#tm-step'),
     stepBack: $('#tm-step-back'),
     copy: $('#tm-copy'),
+    rail: $('#tm-rail'),
     status: $('#tm-status'),
     railSum: $('#tm-rail-sum'),
     railPos: $('#tm-rail-pos'),
@@ -124,6 +140,9 @@
     excluded: $('#tm-excluded'),
     excludedText: $('#tm-excluded-text'),
     guard: $('#tm-guard'),
+    mobileActive: $('#tm-mobile-active'),
+    seqToggle: $('#tm-seq-toggle'),
+    seqToggleLabel: $('#tm-seq-toggle-label'),
     seq: $('#tm-seq'),
     theme: $('#tm-theme'),
     about: $('#tm-about'),
@@ -569,8 +588,81 @@
 
   function applyRoving() { applyRovingTo(el.wire, rovingOn, memory); }
 
+  /* Moves host controls between desktop and mobile slots so DOM order always matches visual order (WCAG 2.4.3). */
+  function syncLayoutMode() {
+    var mobile = isMobile();
+    if (state.layoutMobile === mobile) return;
+    state.layoutMobile = mobile;
+    if (mobile) {
+      if (live()) exitLive(false);
+      state.hover = null;
+      el.panel.insertBefore(el.canvasFoot, el.toolbar);
+      el.toolbarSteps.appendChild(el.wireThemeBtn);
+      el.mobileStepper.insertBefore(el.stepBack, el.mobilePos);
+      el.mobileStepper.appendChild(el.step);
+      el.ostateBar.appendChild(el.ostate);
+      el.ostate.style.left = '';
+      el.ostate.style.top = '';
+      setMobileSeqOpen(state.mobileSeqOpen);
+    } else {
+      el.panel.appendChild(el.canvasFoot);
+      el.canvasFootRow.appendChild(el.wireThemeBtn);
+      el.toolbarSteps.appendChild(el.stepBack);
+      el.toolbarSteps.appendChild(el.step);
+      el.inner.appendChild(el.ostate);
+      el.ostateBar.hidden = true;
+      state.canvasScale = 1;
+      state.scaleDims = null;
+      state.mobileActiveSig = '';
+      el.stage.style.removeProperty('--tm-canvas-scale');
+      el.stage.style.removeProperty('height');
+      el.svg.style.removeProperty('--tm-badge-boost');
+    }
+  }
+
+  /* Computes and applies the mobile overview scale and outer stage height so the full wireframe fits edge-to-edge. */
+  function updateCanvasScale() {
+    if (!isMobile()) {
+      if (state.canvasScale !== 1 || state.scaleDims) {
+        state.canvasScale = 1;
+        state.scaleDims = null;
+        el.stage.style.removeProperty('--tm-canvas-scale');
+        el.stage.style.removeProperty('height');
+        el.svg.style.removeProperty('--tm-badge-boost');
+      }
+      return 1;
+    }
+    var availW = el.stage.clientWidth || el.panel.clientWidth;
+    var natW = el.inner.offsetWidth;
+    var natH = el.inner.offsetHeight;
+    if (!availW || !natW || !natH) return state.canvasScale || 1;
+    var scale = Math.min(1, availW / natW);
+    var scaledH = Math.ceil(natH * scale);
+    var prev = state.scaleDims;
+    if (!prev || prev.availW !== availW || prev.natW !== natW || prev.natH !== natH || prev.scaledH !== scaledH) {
+      state.canvasScale = scale;
+      state.scaleDims = { availW: availW, natW: natW, natH: natH, scaledH: scaledH };
+      el.stage.style.setProperty('--tm-canvas-scale', scale.toFixed(6));
+      el.stage.style.height = scaledH + 'px';
+    }
+    return scale;
+  }
+
+  function stageScale(box) {
+    var ow = el.inner.offsetWidth;
+    if (!ow || !box || !box.width) return 1;
+    var s = box.width / ow;
+    return Math.abs(s - 1) < 0.002 ? 1 : s;
+  }
+
+  function badgeBoost(scale) {
+    if (!(scale > 0 && scale < 1)) return 1;
+    return Math.min(1.5, Math.max(1, 1 / Math.sqrt(scale)));
+  }
+
   /* Recomputes the model and repaints every dependent surface. */
   function refresh(opts) {
+    syncLayoutMode();
     if (opts && opts.rerender) renderWire();
     applyRoving();
     holdWire(!live());
@@ -585,6 +677,9 @@
     state.natKeys = nat.map(function (s) { return s.key; });
     state.seq = applyOrder(nat);
     if (state.selected && !findStop(state.selected)) state.selected = null;
+    if (isMobile() && !state.selected && state.seq.length) state.selected = state.seq[0].key;
+    el.seqToggleLabel.textContent = 'All ' + plural(state.seq.length, 'stop', 'stops');
+    state.mobileActiveSig = '';
     renderRail();
     renderCompliance();
     renderExcluded();
@@ -612,19 +707,20 @@
     window.requestAnimationFrame(function () { drawQueued = false; drawOverlay(); });
   }
 
-  function relRect(n, box) {
+  function relRect(n, box, scale) {
     var r = n.getBoundingClientRect();
-    return { x: r.left - box.left, y: r.top - box.top, w: r.width, h: r.height };
+    var s = scale || 1;
+    return { x: (r.left - box.left) / s, y: (r.top - box.top) / s, w: r.width / s, h: r.height / s };
   }
 
   /* Clips a stop to the scroll panes it scrolls inside (overlays escape their pane). */
-  function clipRect(n, r, box) {
+  function clipRect(n, r, box, scale) {
     var p = n.parentElement;
     var escaped = false;
     while (p && p !== el.wire) {
       if (p.hasAttribute('data-tm-overlay')) escaped = true;
       if (!escaped && p.hasAttribute('data-tm-scroll')) {
-        var c = relRect(p, box);
+        var c = relRect(p, box, scale);
         var x1 = Math.max(r.x, c.x);
         var x2 = Math.max(x1, Math.min(r.x + r.w, c.x + c.w));
         var y1 = Math.max(r.y, c.y);
@@ -646,21 +742,35 @@
     return !!i && i !== el.wire && el.wire.contains(i);
   }
 
-  function positionOverlayPill(box) {
+  function positionOverlayPill(box, scale) {
     var slot = $('[data-tm-slot="overlay-state"]', el.wire);
     el.ostate.hidden = !slot;
+    if (isMobile()) {
+      el.ostateBar.hidden = !slot;
+      if (slot) slot.style.width = '';
+      el.ostate.style.left = '';
+      el.ostate.style.top = '';
+      return;
+    }
+    el.ostateBar.hidden = true;
     if (!slot) return;
     slot.style.width = el.ostate.offsetWidth + 'px';
-    var r = relRect(slot, box);
+    var r = relRect(slot, box, scale);
     el.ostate.style.left = Math.round(r.x) + 'px';
     el.ostate.style.top = Math.round(r.y + (r.h - el.ostate.offsetHeight) / 2) + 'px';
   }
 
   function drawOverlay() {
+    updateCanvasScale();
     var box = el.inner.getBoundingClientRect();
-    positionOverlayPill(box);
-    var W = Math.round(box.width);
-    var H = Math.round(box.height);
+    var scale = stageScale(box);
+    var boost = badgeBoost(scale);
+    if (boost > 1) el.svg.style.setProperty('--tm-badge-boost', boost.toFixed(3));
+    else el.svg.style.removeProperty('--tm-badge-boost');
+
+    positionOverlayPill(box, scale);
+    var W = el.inner.offsetWidth || Math.round(box.width / scale);
+    var H = el.inner.offsetHeight || Math.round(box.height / scale);
     el.svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
     el.svg.setAttribute('width', W);
     el.svg.setAttribute('height', H);
@@ -670,16 +780,17 @@
 
     var stopEls = state.seq.map(function (s) { return s.el; });
     var placed = [];
-    var glyphs = state.overlay ? textRects(box) : [];
-    var clash = function (p) { return placed.some(function (q) { return badgesOverlap(q, p); }); };
+    var glyphs = state.overlay ? textRects(box, scale) : [];
+    var gap = boost > 1 ? 3 : 4;
+    var clash = function (p) { return placed.some(function (q) { return badgesOverlap(q, p, gap); }); };
     var onText = function (p) { return glyphs.some(function (t) { return badgeCoversText(p, t); }); };
     state.rects = state.seq.map(function (s, i) {
-      var r = clipRect(s.el, relRect(s.el, box), box);
+      var r = clipRect(s.el, relRect(s.el, box, scale), box, scale);
       var containsOther = stopEls.some(function (o) { return o !== s.el && s.el.contains(o); });
-      var size = badgeSize(i + 1);
+      var size = badgeSize(i + 1, boost);
       /* Sit on the corner: most of the badge hangs outside, a few pixels stay on the control. */
-      var ox = size.w / 2 - 6;
-      var oy = size.h / 2 - 6;
+      var ox = size.w / 2 - Math.round(6 * boost);
+      var oy = size.h / 2 - Math.round(6 * boost);
       var corner = function (cx, cy) { return { cx: cx, cy: cy, w: size.w, h: size.h }; };
       var tl = corner(r.x - ox, r.y - oy);
       var tr = corner(r.x + r.w + ox, r.y - oy);
@@ -700,13 +811,13 @@
       return shown(comp) && !inertWithin(comp);
     }).map(function (comp) {
       var ck = comp.getAttribute('data-tm-stop');
-      var r = clipRect(comp, relRect(comp, box), box);
+      var r = clipRect(comp, relRect(comp, box, scale), box, scale);
       var rad = radiusOf(comp) + 2;
       return '<rect class="tm-frame' + (rovingOn(ck) ? '' : ' is-issue') + '" data-key="' + esc(ck) + '" x="' + (r.x - 2) + '" y="' + (r.y - 2) +
         '" width="' + (r.w + 4) + '" height="' + (r.h + 4) + '" rx="' + rad + '" ry="' + rad + '"/>';
     });
     $$('[data-tm-pointer-only]', el.wire).filter(shown).forEach(function (n) {
-      var r = relRect(n, box);
+      var r = relRect(n, box, scale);
       frames.push('<rect class="tm-frame is-issue is-pointer" x="' + (r.x - 2) + '" y="' + (r.y - 2) + '" width="' + (r.w + 4) + '" height="' + (r.h + 4) + '" rx="' + (radiusOf(n) + 2) + '"/>');
     });
     el.gFrames.innerHTML = frames.join('');
@@ -726,9 +837,10 @@
     }
     el.gPaths.innerHTML = paths.join('');
 
-    drawArcs(box);
-    drawCues(box);
+    drawArcs(box, scale, W);
+    drawCues(box, scale, W);
 
+    var microR = boost > 1 ? (4 * boost).toFixed(1) : '4';
     el.gBadges.innerHTML = state.rects.map(function (r) {
       var wide = r.hw > r.hh;
       var box2 = wide
@@ -742,7 +854,7 @@
         : '<circle class="tm-badge-dot" cx="' + r.cx + '" cy="' + r.cy + '" r="' + r.hh + '"/>';
       /* Full badges keep their measured footprint while hidden, so revealing one never moves anything. */
       return '<g class="tm-badge-g' + (r.issue ? ' is-issue' : '') + (r.i === 0 ? ' is-first' : '') + '" data-key="' + esc(r.key) + '">' +
-        '<circle class="tm-badge-micro" cx="' + r.cx + '" cy="' + r.cy + '" r="4"/>' +
+        '<circle class="tm-badge-micro" cx="' + r.cx + '" cy="' + r.cy + '" r="' + microR + '"/>' +
         '<g class="tm-badge-full">' + ring + dot +
         '<text x="' + r.cx + '" y="' + (r.cy + 0.5) + '">' + (r.i + 1) + '</text></g></g>';
     }).join('');
@@ -751,8 +863,9 @@
   }
 
   /* Rendered text boxes in the wireframe, trimmed of line-height leading, so badges avoid covering copy. */
-  function textRects(box) {
+  function textRects(box, scale) {
     var out = [];
+    var s = scale || 1;
     var walker = document.createTreeWalker(el.wire, NodeFilter.SHOW_TEXT);
     var range = document.createRange();
     var n;
@@ -760,20 +873,24 @@
       if (!n.textContent.trim() || !shown(n.parentElement)) continue;
       range.selectNodeContents(n);
       Array.prototype.forEach.call(range.getClientRects(), function (r) {
-        if (r.width && r.height > 6) out.push({ x: r.left - box.left, y: r.top - box.top + 3, w: r.width, h: r.height - 6 });
+        var w = r.width / s;
+        var h = r.height / s;
+        if (w && h > 6) out.push({ x: (r.left - box.left) / s, y: (r.top - box.top) / s + 3, w: w, h: h - 6 });
       });
     }
     return out;
   }
 
   /* Single digits stay circles; two digits get a wider pill so the numerals are not cramped. */
-  function badgeSize(n) {
-    return n >= 10 ? { w: 30, h: 22 } : { w: 22, h: 22 };
+  function badgeSize(n, boost) {
+    var b = boost || 1;
+    return n >= 10 ? { w: Math.round(30 * b), h: Math.round(22 * b) } : { w: Math.round(22 * b), h: Math.round(22 * b) };
   }
 
-  function badgesOverlap(a, b) {
-    return Math.abs(a.cx - b.cx) < (a.w + b.w) / 2 + 4 &&
-      Math.abs(a.cy - b.cy) < (a.h + b.h) / 2 + 4;
+  function badgesOverlap(a, b, gap) {
+    var g = gap == null ? 4 : gap;
+    return Math.abs(a.cx - b.cx) < (a.w + b.w) / 2 + g &&
+      Math.abs(a.cy - b.cy) < (a.h + b.h) / 2 + g;
   }
 
   function badgeCoversText(p, t) {
@@ -818,7 +935,7 @@
     return '<text class="tm-arc-label' + (issue ? ' is-issue' : '') + '" x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" text-anchor="' + anchor + '">' + esc(text) + '</text>';
   }
 
-  function arcSVG(a, f, fr, tr, issue) {
+  function arcSVG(a, f, fr, tr, issue, W) {
     var cls = 'tm-arc tm-arc--' + a.kind + (issue ? ' is-issue' : '');
     var marker = ' marker-end="url(#' + (issue ? 'tm-arrow-issue' : 'tm-arrow') + ')"';
     var d;
@@ -829,8 +946,14 @@
       var ex = tr.x + tr.w + 4;
       var ey = tr.y + tr.h / 2;
       var cx = Math.max(sx, ex) + 24;
-      d = 'M' + sx.toFixed(1) + ' ' + sy.toFixed(1) + ' C' + cx.toFixed(1) + ' ' + sy.toFixed(1) + ' ' + cx.toFixed(1) + ' ' + ey.toFixed(1) + ' ' + ex.toFixed(1) + ' ' + ey.toFixed(1);
-      label = arcLabel(cx - 2, (sy + ey) / 2 + 4, a.label, 'start', issue);
+      if (isMobile() && W && cx + a.label.length * 7 > W - 8) {
+        cx = Math.min(W - 8, Math.max(sx, ex) + 20);
+        d = 'M' + sx.toFixed(1) + ' ' + sy.toFixed(1) + ' C' + cx.toFixed(1) + ' ' + sy.toFixed(1) + ' ' + cx.toFixed(1) + ' ' + ey.toFixed(1) + ' ' + ex.toFixed(1) + ' ' + ey.toFixed(1);
+        label = arcLabel(Math.min(W - 6, cx), Math.min(sy, ey) - 24, a.label, 'end', issue);
+      } else {
+        d = 'M' + sx.toFixed(1) + ' ' + sy.toFixed(1) + ' C' + cx.toFixed(1) + ' ' + sy.toFixed(1) + ' ' + cx.toFixed(1) + ' ' + ey.toFixed(1) + ' ' + ex.toFixed(1) + ' ' + ey.toFixed(1);
+        label = arcLabel(cx - 2, (sy + ey) / 2 + 4, a.label, 'start', issue);
+      }
     } else if (a.kind === 'return' || a.kind === 'leak') {
       var s = edgePoint(fr, tr.x + tr.w / 2, tr.y + tr.h / 2);
       var e = edgePoint(tr, fr.x + fr.w / 2, fr.y + fr.h / 2);
@@ -865,7 +988,7 @@
     return '<g class="tm-arc-g"><path class="' + cls + '" d="' + d + '"' + marker + '/>' + label + '</g>';
   }
 
-  function drawArcs(box) {
+  function drawArcs(box, scale, W) {
     var sc = scenario();
     var spec = state.broken ? 'broken' : 'accessible';
     state.arcEls = [];
@@ -874,7 +997,7 @@
       var f = $(a.from, el.wire);
       var t = a.to ? $(a.to, el.wire) : null;
       if (!shown(f) || inertWithin(f) || (a.to && !shown(t))) return '';
-      var svg = arcSVG(a, f, relRect(f, box), t ? relRect(t, box) : null, a.tone === 'issue');
+      var svg = arcSVG(a, f, relRect(f, box, scale), t ? relRect(t, box, scale) : null, a.tone === 'issue', W);
       if (!svg) return '';
       state.arcEls.push([f, t]);
       return svg;
@@ -882,17 +1005,22 @@
   }
 
   /* Neutral dotted outlines come from CSS; this layer adds the `No stop` cue. */
-  function drawCues(box) {
+  function drawCues(box, scale, W) {
     var on = state.excludedPinned || state.excludedHover;
     if (!on) { el.gCues.innerHTML = ''; return; }
     var placed = [];
     el.gCues.innerHTML = excludedInfo().ok.filter(function (n) { return !inertWithin(n); }).map(function (n) {
-      var r = relRect(n, box);
+      var r = relRect(n, box, scale);
       var x = r.x + r.w + 4;
       var y = r.y + Math.min(r.h, 14) / 2 + 4;
+      var anchor = '';
+      if (isMobile() && W && x + 46 > W - 4) {
+        x = Math.max(48, r.x - 4);
+        anchor = ' text-anchor="end"';
+      }
       if (placed.some(function (p) { return Math.abs(p.x - x) < 48 && Math.abs(p.y - y) < 12; })) return '';
       placed.push({ x: x, y: y });
-      return '<text class="tm-cue" x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '">No stop</text>';
+      return '<text class="tm-cue" x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '"' + anchor + '>No stop</text>';
     }).join('');
   }
 
@@ -947,6 +1075,8 @@
       c.classList.toggle('is-active', key === k);
       c.classList.toggle('is-selected', key === state.selected);
     });
+
+    if (isMobile()) renderMobileActive();
   }
 
   function setHover(k) {
@@ -957,12 +1087,27 @@
 
   function hitTest(clientX, clientY) {
     var box = el.inner.getBoundingClientRect();
-    var x = clientX - box.left;
-    var y = clientY - box.top;
+    var s = stageScale(box);
+    var x = (clientX - box.left) / s;
+    var y = (clientY - box.top) / s;
+    if (s < 1) {
+      /* On scaled touch maps, prioritize tapping near a badge before falling back to control rects. */
+      var nearKey = null;
+      var nearDist = Infinity;
+      var slop = 8 / s;
+      state.rects.forEach(function (r) {
+        var dx = Math.max(0, Math.abs(x - r.cx) - r.hw);
+        var dy = Math.max(0, Math.abs(y - r.cy) - r.hh);
+        var d = Math.sqrt(dx * dx + dy * dy);
+        if (d <= slop && d < nearDist) { nearDist = d; nearKey = r.key; }
+      });
+      if (nearKey) return nearKey;
+    }
     var best = null;
     var bestArea = Infinity;
+    var pad = s < 1 ? 4 / s : 2;
     state.rects.forEach(function (r) {
-      if (x >= r.x - 2 && x <= r.x + r.w + 2 && y >= r.y - 2 && y <= r.y + r.h + 2) {
+      if (x >= r.x - pad && x <= r.x + r.w + pad && y >= r.y - pad && y <= r.y + r.h + pad) {
         var area = r.w * r.h;
         if (area < bestArea) { best = r.key; bestArea = area; }
       }
@@ -1003,6 +1148,7 @@
   var SPEC_HELP = {
     name: 'What a screen reader announces when focus lands here. The tag shows where it comes from: visible text, a label, or aria-label.',
     keys: 'The keys a keyboard user presses on this element.',
+    aria: 'The HTML element, ARIA attributes, and focus management contract for engineers.',
     std: 'WCAG is the global accessibility standard. Level A is the minimum, AA is the usual legal target, and AAA is enhanced. W3C APG is the official pattern guide for custom widgets.',
     fix: 'What to change in the code so this stop passes.'
   };
@@ -1147,11 +1293,116 @@
     el.sumHelp.classList.toggle('is-dismissed', !open);
   }
 
+  function setMobileSeqOpen(open) {
+    state.mobileSeqOpen = !!open;
+    el.rail.classList.toggle('is-seq-collapsed', !state.mobileSeqOpen);
+    el.seqToggle.setAttribute('aria-expanded', String(state.mobileSeqOpen));
+  }
+
+  function renderMobileActive() {
+    var s = (state.selected && findStop(state.selected)) || state.seq[0] || null;
+    if (!s) {
+      el.mobileActive.hidden = true;
+      el.mobileActive.innerHTML = '';
+      state.mobileActiveSig = '';
+      return;
+    }
+    var idx = stopIndex(s.key);
+    var sig = state.scenarioId + ':' + state.broken + ':' + overlayOf() + ':' + s.key + ':' + idx + ':' + state.seq.length + ':' +
+      (s.compositeKey ? rovingOn(s.compositeKey) : '');
+    if (sig === state.mobileActiveSig) return;
+    state.mobileActiveSig = sig;
+    el.mobileActive.hidden = false;
+
+    var d = s.def;
+    var naming = s.naming || namingOf(s.el);
+    var issue = isIssue(s);
+    var namingFail = !naming.name.ok || !naming.desc.ok;
+    var hasFail = issue || namingFail;
+    el.mobileActive.classList.toggle('is-issue', hasFail);
+
+    var detail = plainDetail(d.contract);
+    var stdTags = stdRefs(d.std).map(function (r) {
+      var st = std(r);
+      return '<span class="tm-mobile-active-std">' + esc(st.short) + '</span>';
+    }).join('');
+    if (d.issue) {
+      stdTags = '<span class="tm-mobile-active-std is-issue">' + esc(std(d.issue.std).short) + '</span>';
+    }
+    if (namingFail) {
+      stdTags += ' <span class="tm-mobile-active-std is-issue">4.1.2 [A]</span>';
+    }
+
+    var standards = stdRefs(d.std).map(function (r) {
+      var st = std(r);
+      return '<li><span class="tm-std-name">' + esc(st.plain || st.name) + '</span> <span class="tm-tag">' + esc(st.label) + ' · ' + esc(st.name) + '</span></li>';
+    }).join('');
+
+    var ariaParts = [];
+    if (d.contract) ariaParts.push('<code class="tm-spec-contract">' + esc(d.contract) + '</code>');
+    if (d.spec && d.spec.aria) ariaParts.push('<span>' + rich(d.spec.aria) + '</span>');
+    if (d.spec && d.spec.focus) ariaParts.push('<span class="tm-spec-note">' + rich(d.spec.focus) + '</span>');
+
+    var rows = [
+      ['Screen reader name', nameRow(naming), 'name'],
+      ['Keyboard keys', '<span class="tm-spec-keys">' + rich((d.spec && d.spec.keys) || '') + '</span>', 'keys'],
+      ['ARIA & DOM spec', ariaParts.join(''), 'aria'],
+      [stdRefs(d.std).every(function (r) { return r === 'APG'; }) ? 'APG pattern' : 'WCAG standard', '<ul>' + standards + '</ul>', 'std']
+    ];
+
+    var rowHTML = function (r) {
+      var hid = 'tm-mact-help-' + r[2];
+      return '<div><dt><span>' + r[0] + '</span><button type="button" class="tm-help" data-action="help" aria-expanded="false" aria-controls="' + hid +
+        '" aria-label="Explain ' + r[0] + '">' + ICON_HELP + '</button></dt><dd>' + r[1] +
+        '<p class="tm-help-text" id="' + hid + '" hidden>' + esc(SPEC_HELP[r[2]]) + '</p></dd></div>';
+    };
+
+    var issueHTML = '';
+    if (d.issue) {
+      issueHTML = '<div class="tm-mobile-active-issue">' +
+        '<p class="tm-mobile-active-issue-head"><span>Broken mistake</span> <span class="tm-tag tm-tag--issue">' + esc(std(d.issue.std).label) + '</span></p>' +
+        (d.issue.why ? '<p>' + rich(d.issue.why.charAt(0).toUpperCase() + d.issue.why.slice(1)) + '</p>' : '') +
+        '<p><strong>Fix:</strong> ' + rich(d.issue.fix) + '</p>' +
+      '</div>';
+    }
+
+    var compHTML = '';
+    if (s.compositeKey) {
+      var on = rovingOn(s.compositeKey);
+      var note = state.broken ? (on ? 'Broken spec keeps this zone roving; its failures are elsewhere.' : 'Broken spec removes roving focus.') :
+        on ? 'One Tab stop; Arrow keys move inside.' : 'Every child is its own Tab stop.';
+      compHTML = '<div class="tm-drawer-foot"><button type="button" class="tm-switch tm-switch--sm" role="switch" data-action="roving" data-composite="' +
+        esc(s.compositeKey) + '" aria-checked="' + on + '"' + (state.broken ? ' aria-disabled="true"' : '') + '>' +
+        '<span class="tm-switch-track" aria-hidden="true"><span class="tm-switch-thumb"></span></span>' +
+        '<span>Roving tabindex (APG)</span></button>' +
+        '<span class="tm-drawer-note">' + note + '</span></div>';
+    }
+
+    el.mobileActive.innerHTML =
+      '<div class="tm-mobile-active-head">' +
+        '<span class="tm-badge' + (idx >= 9 ? ' tm-badge--wide' : '') + (hasFail ? ' is-issue' : '') + '" aria-hidden="true">' + (idx + 1) + '</span>' +
+        '<h3 class="tm-mobile-active-title"><span class="tm-sr">Stop ' + (idx + 1) + ': </span>' + esc(d.label) + '</h3>' +
+        '<span class="tm-card-pattern tm-group tm-group--' + patternGroup(d.pattern) + '">' + esc(d.pattern) + '</span>' +
+      '</div>' +
+      '<div class="tm-mobile-active-meta">' +
+        '<span class="tm-card-keys">' + keysHTML(d.keys) + '</span>' +
+        stdTags +
+        (detail ? '<span class="tm-plain">' + esc(detail) + '</span>' : '') +
+      '</div>' +
+      issueHTML +
+      '<dl class="tm-spec">' + rows.map(rowHTML).join('') + '</dl>' +
+      compHTML;
+  }
+
   function renderRailPos(idx) {
     var pos = el.railPos;
     var n = state.seq.length;
     pos.textContent = idx >= 0 ? 'Stop ' + (idx + 1) + ' of ' + n : plural(n, 'Tab stop', 'Tab stops');
     pos.classList.toggle('is-active', idx >= 0);
+    if (el.mobilePos) {
+      var mIdx = idx >= 0 ? idx : (state.selected ? stopIndex(state.selected) : (n ? 0 : -1));
+      el.mobilePos.textContent = mIdx >= 0 ? 'Stop ' + (mIdx + 1) + ' / ' + n : '0 / 0';
+    }
   }
 
   function renderRail() {
@@ -1177,7 +1428,7 @@
     return window.CSS && CSS.escape ? CSS.escape(s) : String(s).replace(/["\\]/g, '\\$&');
   }
 
-  function toggleRoving(ck) {
+  function toggleRoving(ck, fromMobile) {
     if (state.broken) return;
     var k = rovingKey(ck);
     if (state.roving[k] === false) delete state.roving[k]; else state.roving[k] = false;
@@ -1185,9 +1436,12 @@
     var label = (scenario().stops[ck] || {}).label || ck;
     var targetKey = on ? ck : state.memory[k];
     state.expanded[targetKey] = true;
+    if (fromMobile) state.selected = targetKey;
     refresh();
-    var sw = el.seq.querySelector('.tm-card[data-key="' + cssEsc(targetKey) + '"] [data-action="roving"]') ||
-      el.seq.querySelector('[data-action="roving"][data-composite="' + cssEsc(ck) + '"]');
+    var sw = fromMobile
+      ? el.mobileActive.querySelector('[data-action="roving"][data-composite="' + cssEsc(ck) + '"]')
+      : (el.seq.querySelector('.tm-card[data-key="' + cssEsc(targetKey) + '"] [data-action="roving"]') ||
+         el.seq.querySelector('[data-action="roving"][data-composite="' + cssEsc(ck) + '"]'));
     if (sw) sw.focus();
     announce('Roving tabindex ' + (on ? 'on' : 'off') + ' for ' + label + '. ' + plural(state.seq.length, 'Tab stop', 'Tab stops') + '.');
   }
@@ -2597,10 +2851,13 @@
     var i = state.selected ? stopIndex(state.selected) : -1;
     var j = i < 0 ? (dir > 0 ? 0 : n - 1) : (i + dir + n) % n;
     var s = state.seq[j];
+    state.hover = null;
     state.selected = s.key;
     applyActive();
-    var card = el.seq.querySelector('.tm-card[data-key="' + cssEsc(s.key) + '"]');
-    if (card) card.scrollIntoView({ block: 'nearest', behavior: reducedMotion.matches ? 'auto' : 'smooth' });
+    if (!isMobile()) {
+      var card = el.seq.querySelector('.tm-card[data-key="' + cssEsc(s.key) + '"]');
+      if (card) card.scrollIntoView({ block: 'nearest', behavior: reducedMotion.matches ? 'auto' : 'smooth' });
+    }
     hud(dir > 0 ? ['Tab'] : ['Shift', 'Tab'], s.def.label + ' · ' + s.def.pattern, 'Stop ' + (j + 1) + ' of ' + n + (plainDetail(s.def.contract) ? ' · ' + plainDetail(s.def.contract) : '') + ' · ' + stdLabel(s.def.std));
   }
 
@@ -2660,6 +2917,24 @@
 
     el.copy.addEventListener('click', copyReport);
 
+    el.seqToggle.addEventListener('click', function () {
+      setMobileSeqOpen(!state.mobileSeqOpen);
+      announce('Focus sequence list ' + (state.mobileSeqOpen ? 'expanded' : 'collapsed') + ', ' + plural(state.seq.length, 'stop', 'stops') + '.');
+    });
+
+    el.mobileActive.addEventListener('click', function (e) {
+      var btn = e.target.closest('button');
+      if (!btn || btn.getAttribute('aria-disabled') === 'true') return;
+      var action = btn.getAttribute('data-action');
+      if (action === 'roving') toggleRoving(btn.getAttribute('data-composite'), true);
+      else if (action === 'help') {
+        var hint = document.getElementById(btn.getAttribute('aria-controls'));
+        var open = btn.getAttribute('aria-expanded') !== 'true';
+        btn.setAttribute('aria-expanded', String(open));
+        if (hint) hint.hidden = !open;
+      }
+    });
+
     el.excluded.addEventListener('click', toggleExcluded);
     function previewExcluded(on) { return function () { state.excludedHover = on; syncWireClasses(); queueDraw(); }; }
     el.excluded.addEventListener('mouseenter', previewExcluded(true));
@@ -2677,7 +2952,7 @@
         if (btn.getAttribute('aria-disabled') === 'true') return;
         var action = btn.getAttribute('data-action');
         if (action === 'expand') toggleExpand(key);
-        else if (action === 'roving') toggleRoving(btn.getAttribute('data-composite'));
+        else if (action === 'roving') toggleRoving(btn.getAttribute('data-composite'), false);
         else if (action === 'help') {
           var hint = document.getElementById(btn.getAttribute('aria-controls'));
           var open = btn.getAttribute('aria-expanded') !== 'true';
@@ -2687,17 +2962,25 @@
         return;
       }
       if (e.target.closest('.tm-card-main')) {
-        state.selected = state.selected === key ? null : key;
-        toggleExpand(key);
-        applyActive();
+        state.hover = null;
+        if (isMobile()) {
+          state.selected = key;
+          applyActive();
+        } else {
+          state.selected = state.selected === key ? null : key;
+          toggleExpand(key);
+          applyActive();
+        }
       }
     });
     el.seq.addEventListener('mouseover', function (e) {
+      if (isMobile()) return;
       var card = e.target.closest('.tm-card');
       setHover(card ? card.getAttribute('data-key') : null);
     });
     el.seq.addEventListener('mouseleave', function () { setHover(null); });
     el.seq.addEventListener('focusin', function (e) {
+      if (isMobile()) return;
       var card = e.target.closest('.tm-card');
       if (card) setHover(card.getAttribute('data-key'));
     });
@@ -2709,6 +2992,7 @@
     var moveQueued = false;
     var lastPt = null;
     el.stage.addEventListener('mousemove', function (e) {
+      if (isMobile()) return;
       lastPt = e;
       if (moveQueued) return;
       moveQueued = true;
@@ -2723,13 +3007,20 @@
       if (live() || e.target.closest('[data-tm-live-safe]')) return;
       var badge = e.target.closest('.tm-badge-g');
       var key = badge ? badge.getAttribute('data-key') : hitTest(e.clientX, e.clientY);
-      state.selected = key && state.selected !== key ? key : null;
+      state.hover = null;
+      if (isMobile()) {
+        if (key) state.selected = key;
+      } else {
+        state.selected = key && state.selected !== key ? key : null;
+      }
       applyActive();
       if (state.selected) {
-        var card = el.seq.querySelector('.tm-card[data-key="' + cssEsc(state.selected) + '"]');
-        if (card) card.scrollIntoView({ block: 'nearest', behavior: reducedMotion.matches ? 'auto' : 'smooth' });
+        if (!isMobile()) {
+          var card = el.seq.querySelector('.tm-card[data-key="' + cssEsc(state.selected) + '"]');
+          if (card) card.scrollIntoView({ block: 'nearest', behavior: reducedMotion.matches ? 'auto' : 'smooth' });
+        }
         var s = findStop(state.selected);
-        hud(['Click'], s.def.label + ' · ' + s.def.pattern, 'Stop ' + (stopIndex(state.selected) + 1) + ' of ' + state.seq.length + (plainDetail(s.def.contract) ? ' · ' + plainDetail(s.def.contract) : ''));
+        if (s) hud(['Click'], s.def.label + ' · ' + s.def.pattern, 'Stop ' + (stopIndex(state.selected) + 1) + ' of ' + state.seq.length + (plainDetail(s.def.contract) ? ' · ' + plainDetail(s.def.contract) : ''));
       }
     });
 
@@ -2804,9 +3095,18 @@
       if (shortcuts[k]) { e.preventDefault(); shortcuts[k](); }
     });
 
-    /* Focus Overlay stability */
+    /* Responsive layout sync & Focus Overlay stability */
+    mobileQuery.addEventListener('change', function () {
+      syncLayoutMode();
+      if (isMobile() && !state.selected && state.seq.length) state.selected = state.seq[0].key;
+      state.scaleDims = null;
+      state.mobileActiveSig = '';
+      applyActive();
+      queueDraw();
+    });
     if ('ResizeObserver' in window) {
       var ro = new ResizeObserver(queueDraw);
+      ro.observe(el.panel);
       ro.observe(el.inner);
       ro.observe(el.wire);
     }
@@ -2820,6 +3120,8 @@
 
   function init() {
     applyTheme();
+    syncLayoutMode();
+    setMobileSeqOpen(false);
     renderTabs();
     renderContext();
     renderOverlayPill();
